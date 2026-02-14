@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Maison Connectée — Dashboard</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg-dark:#050608;
+  --card-dark:#0b0c10;
+  --txt-dark:#F9FAFB;
+  --accent:#EA580C;
+  --accent-dark:#C2410C;
+  --accent-soft:#FED7AA;
+  --muted:#9ca3af;
+  --glass: rgba(255,255,255,0.04);
+  --neon: rgba(234,88,12,0.20);
+  --ok:#22C55E;
+  --ok-text:#022C22;
+  --err:#F97373;
+  --err-text:#450A0A;
+  --warn:#FACC15;
+  --border-strong:rgba(234,88,12,0.7);
+}
+[data-theme="light"]{
+  --bg-dark:#FEFEFE;
+  --card-dark:#FFFFFF;
+  --txt-dark:#111827;
+  --accent:#EA580C;
+  --accent-dark:#C2410C;
+  --accent-soft:#FED7AA;
+  --muted:#4B5563;
+  --glass: rgba(0,0,0,0.05);
+  --neon: rgba(234,88,12,0.16);
+  --ok:#22C55E;
+  --ok-text:#022C22;
+  --err:#F97373;
+  --err-text:#450A0A;
+  --warn:#D97706;
+  --border-strong:rgba(234,88,12,0.6);
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  padding:18px;
+  font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+  background:radial-gradient(circle at top,#111827 0,var(--bg-dark) 55%);
+  color:var(--txt-dark);
+  transition:background .25s,color .25s;
+}
+[data-theme="light"] body{
+  background:radial-gradient(circle at top,#FED7AA 0,var(--bg-dark) 55%);
+}
+
+.container{max-width:1100px;margin:0 auto}
+.header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:14px;
+}
+.title{display:flex;gap:10px;align-items:center}
+.title-icon{
+  width:34px;height:34px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  color:#F9FAFB;
+  box-shadow:0 0 18px var(--neon);
+}
+.title h1{
+  margin:0;
+  font-size:1.3rem;
+  color:var(--txt-dark);
+}
+.title-sub{
+  font-size:.85rem;
+  color:var(--muted);
+}
+.controls{display:flex;gap:8px;align-items:center}
+.theme-btn{
+  background:var(--accent-soft);
+  border:1px solid var(--border-strong);
+  padding:8px 10px;
+  border-radius:999px;
+  cursor:pointer;
+  color:#111827;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:.85rem;
+  transition:all 0.2s;
+}
+.theme-btn:hover{
+  background:var(--accent);
+  color:#111827;
+  box-shadow:0 0 0 1px var(--neon);
+}
+.theme-btn:disabled{
+  opacity:0.5;
+  cursor:not-allowed;
+}
+
+/* Grille + cartes */
+.grid{
+  display:grid;
+  gap:14px;
+  grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+}
+.card{
+  background:var(--card-dark);
+  border-radius:18px;
+  padding:14px;
+  border:1px solid var(--glass);
+  box-shadow:0 10px 35px rgba(0,0,0,0.32);
+  position:relative;
+  overflow:hidden;
+  transition:transform 0.2s;
+}
+.card:hover{
+  transform:translateY(-2px);
+}
+.card::before{
+  content:"";
+  position:absolute;
+  inset:-40%;
+  opacity:0.06;
+  background:radial-gradient(circle at top,var(--accent) 0,transparent 55%);
+  pointer-events:none;
+}
+.card > *{position:relative;z-index:1;}
+
+.row{display:flex;align-items:center;gap:8px}
+.metric{font-size:1.9rem;font-weight:700}
+
+/* Badges ON/OFF */
+.badge{
+  padding:6px 10px;
+  border-radius:999px;
+  font-weight:700;
+  font-size:.78rem;
+  transition:all 0.3s;
+}
+.badge.on{
+  background:#22C55E;
+  color:#022C22;
+}
+.badge.off{
+  background:#F97373;
+  color:#450A0A;
+}
+
+.small{font-size:.85rem;color:var(--muted)}
+.chartbox{height:200px}
+
+/* Actionneurs */
+.action-list{display:flex;flex-direction:column;gap:10px}
+.actuator{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px 10px;
+  border-radius:14px;
+  border:1px solid var(--glass);
+  background:linear-gradient(135deg,rgba(0,0,0,0.35),rgba(255,255,255,0.02));
+  transition:all 0.2s;
+}
+[data-theme="light"] .actuator{
+  background:linear-gradient(135deg,#FEF9C3,#FFFFFF);
+}
+.actuator:hover{
+  border-color:var(--accent);
+}
+.actuator i{
+  color:var(--accent);
+}
+.mode-buttons{display:flex;gap:6px}
+.mode-button{
+  padding:5px 8px;
+  border-radius:999px;
+  border:1px solid var(--glass);
+  cursor:pointer;
+  background:transparent;
+  color:var(--txt-dark);
+  font-size:.7rem;
+  transition:all 0.2s;
+}
+.mode-button:hover:not(:disabled){
+  border-color:var(--accent);
+}
+.mode-button.active{
+  background:var(--accent);
+  color:#111827;
+  box-shadow:0 0 0 1px var(--neon),0 8px 20px rgba(0,0,0,0.4);
+}
+.mode-button:disabled{
+  opacity:0.4;
+  cursor:not-allowed;
+}
+
+/* Inputs */
+.input-row{display:flex;gap:8px;align-items:center}
+.input-row input{
+  padding:8px;
+  border-radius:10px;
+  border:1px solid var(--glass);
+  background:rgba(0,0,0,0.1);
+  color:var(--txt-dark);
+  width:100%;
+}
+[data-theme="light"] .input-row input{
+  background:rgba(249,250,251,0.95);
+}
+
+/* Footer note */
+.footer-note{margin-top:10px;color:var(--muted);font-size:.82rem}
+
+/* Status bar */
+#statusBar{
+  position:fixed;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:18px;
+  background:var(--card-dark);
+  padding:8px 14px;
+  border-radius:999px;
+  border:1px solid var(--glass);
+  display:flex;
+  gap:8px;
+  align-items:center;
+  box-shadow:0 8px 30px rgba(0,0,0,0.35);
+  font-size:.85rem;
+  z-index:1000;
+}
+.status-ok{color:var(--ok)}
+.status-err{color:var(--err)}
+.status-loading{color:var(--accent)}
+
+/* Tag d'info */
+.tag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 8px;
+  border-radius:999px;
+  background:var(--accent-soft);
+  color:#111827;
+  font-size:.74rem;
+  font-weight:600;
+}
+
+/* Toast notification */
+.toast{
+  position:fixed;
+  top:20px;
+  right:20px;
+  padding:12px 16px;
+  border-radius:12px;
+  background:var(--card-dark);
+  border:1px solid var(--glass);
+  box-shadow:0 8px 30px rgba(0,0,0,0.4);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  z-index:1001;
+  transform:translateX(150%);
+  transition:transform 0.3s ease;
+}
+.toast.show{
+  transform:translateX(0);
+}
+.toast.success{border-left:4px solid var(--ok);}
+.toast.error{border-left:4px solid var(--err);}
+
+@media (max-width:640px){
+  .header{flex-direction:column;align-items:flex-start}
+  .grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body data-theme="dark">
+<div class="container">
+  <div class="header">
+    <div class="title">
+      <div class="title-icon">
+        <i class="fa-solid fa-house-chimney"></i>
+      </div>
+      <div>
+        <h1>Maison Connectée</h1>
+        <div class="title-sub">Dashboard • Pilotage ESP32 • Palette orange accessible</div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="theme-btn" id="themeToggle" title="Changer thème">
+        <i id="themeIcon" class="fa-solid fa-moon"></i><span>Thème</span>
+      </button>
+      <button class="theme-btn" id="refreshBtn" title="Rafraîchir">
+        <i class="fa-solid fa-arrows-rotate"></i><span>Sync</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- SENSORS + MAIN CHART -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="small">Température ambiante</div>
+          <div id="tempVal" class="metric">-- °C</div>
+        </div>
+        <div style="text-align:right">
+          <div class="small">Humidité</div>
+          <div id="humVal" class="metric">-- %</div>
+        </div>
+      </div>
+      <div style="margin-top:4px" class="small">
+        <span class="tag"><i class="fa-solid fa-wave-square"></i> Historique local (30 derniers points)</span>
+      </div>
+      <div style="margin-top:12px" class="chartbox"><canvas id="mainChart"></canvas></div>
+      <div style="margin-top:10px" class="row small">
+        <div id="motionState">Mouvement: —</div>
+        <div id="lightState" style="margin-left:auto">Lumière: --%</div>
+      </div>
+    </div>
+
+    <!-- ACTIONNEURS -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <strong>Actionneurs</strong>
+          <div class="small">Lampes, ventilateur, alarme</div>
+        </div>
+        <div style="text-align:right">
+          <div id="globalEnabled" class="badge off">Système OFF</div>
+          <div id="alarmArmedBadge" class="badge off" style="margin-top:6px">Alarme désarmée</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="action-list" id="actuators"></div>
+
+      <div style="margin-top:12px" class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="theme-btn" id="pulseBtn"><i class="fa-solid fa-bolt"></i> Pulse 2s (tout)</button>
+        <button class="theme-btn" id="toggleEnabled">
+          <i class="fa-solid fa-power-off"></i> Marche/Arrêt système
+        </button>
+        <button class="theme-btn" id="toggleAlarm">
+          <i class="fa-solid fa-bell"></i> Armer/Désarmer alarme
+        </button>
+      </div>
+    </div>
+
+    <!-- PARAMETERS -->
+    <div class="card">
+      <strong>Paramètres système</strong>
+      <div class="small" style="margin-top:6px">Seuils automatiques (ventilateur, lampe 1)</div>
+
+      <div style="margin-top:10px" class="input-row">
+        <input id="thTempMax" type="number" step="0.1" placeholder="Temp max (°C)" title="Ventilateur s'allume au-dessus">
+        <input id="thTempMin" type="number" step="0.1" placeholder="Temp min (°C)" title="Ventilateur s'éteint en-dessous">
+      </div>
+
+      <div style="margin-top:8px" class="input-row">
+        <input id="thHumMax" type="number" step="0.1" placeholder="Hum max (%)">
+        <input id="thHumMin" type="number" step="0.1" placeholder="Hum min (%)">
+      </div>
+
+      <div style="margin-top:8px" class="input-row">
+        <input id="thLightMin" type="number" placeholder="Lumière min (%)" title="Lampe 1 s'allume si en-dessous">
+        <input id="thLightMax" type="number" placeholder="Lumière max (%)" title="Lampe 1 s'éteint si au-dessus">
+      </div>
+
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="theme-btn" id="saveThresh">💾 Enregistrer</button>
+        <button class="theme-btn" id="loadCfg">⟳ Charger</button>
+      </div>
+
+      <div class="footer-note">Les paramètres sont envoyés au contrôleur et stockés en mémoire (SPIFFS).</div>
+    </div>
+
+    <!-- HISTORY / EXPORT -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Historique</strong>
+        <div style="display:flex;gap:8px">
+          <button class="theme-btn" id="exportCsv">CSV</button>
+          <button class="theme-btn" id="exportPdf">PDF</button>
+          <button class="theme-btn" id="clearHistory" title="Vider l'historique local"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+      <div style="margin-top:10px" class="small">Dernières mesures (buffer local du navigateur)</div>
+      <pre id="history" style="height:200px;overflow:auto;background:transparent;border:none;padding:8px;margin:0;font-size:0.75rem;"></pre>
+    </div>
+  </div>
+
+  <p class="small" style="margin-top:12px">
+    API: <code>/data</code>, <code>POST /api/update</code>, <code>POST /api/actuators</code>, <code>/api/history</code>
+  </p>
+</div>
+
+<div id="statusBar">
+  <i id="statusIcon" class="fa-solid fa-circle-notch fa-spin"></i>
+  <span id="statusText">Connexion...</span>
+</div>
+
+<div id="toast" class="toast">
+  <i id="toastIcon" class="fa-solid fa-info-circle"></i>
+  <span id="toastMsg">Message</span>
+</div>
+
+<script>
+const DEFAULT_POLL_MS = 2000;  // Poll plus rapide (2s)
+
+// Chart setup
+const mainChartCtx = document.getElementById('mainChart').getContext('2d');
+const mainChart = new Chart(mainChartCtx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      {
+        label:'Temp (°C)',
+        data:[],
+        borderColor:'#EA580C',
+        backgroundColor:'rgba(234,88,12,0.18)',
+        tension:0.35,
+        fill:true
+      },
+      {
+        label:'Hum (%)',
+        data:[],
+        borderColor:'#FACC15',
+        backgroundColor:'rgba(250,204,21,0.10)',
+        tension:0.35,
+        fill:true
+      }
+    ]
+  },
+  options: {
+    responsive:true,
+    maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{labels:{color:getComputedStyle(document.body).getPropertyValue('--txt-dark')}}
+    },
+    scales:{
+      x:{ticks:{color:getComputedStyle(document.body).getPropertyValue('--muted'),maxRotation:45,minRotation:45}},
+      y:{min:0,ticks:{color:getComputedStyle(document.body).getPropertyValue('--muted')}}
+    }
+  }
+});
+
+// Status management
+const statusIcon = document.getElementById('statusIcon');
+const statusText = document.getElementById('statusText');
+function setStatus(msg, type='loading'){
+  const sb = document.getElementById('statusBar');
+  statusText.textContent = msg;
+  sb.className = '';
+  if(type==='ok'){
+    statusIcon.className='fa-solid fa-circle-check status-ok';
+    statusText.className='status-ok';
+  } else if(type==='err'){
+    statusIcon.className='fa-solid fa-circle-xmark status-err';
+    statusText.className='status-err';
+  } else {
+    statusIcon.className='fa-solid fa-circle-notch fa-spin status-loading';
+    statusText.className='status-loading';
+  }
+}
+
+// Toast notification
+function showToast(msg, type='success'){
+  const toast = document.getElementById('toast');
+  const icon = document.getElementById('toastIcon');
+  const text = document.getElementById('toastMsg');
+  
+  text.textContent = msg;
+  icon.className = type === 'success' ? 'fa-solid fa-check-circle' : 'fa-solid fa-exclamation-circle';
+  toast.className = 'toast ' + type + ' show';
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
+}
+
+// Data storage
+let historyLocal = JSON.parse(localStorage.getItem('sensorHistory') || '[]');
+let lastData = null;
+
+const ACTS = [
+  { key:'fan',   name:'Ventilateur',           icon:'fa-fan', hasAuto:true },
+  { key:'lamp1', name:'Lampe 1 (auto+manuelle)', icon:'fa-lightbulb', hasAuto:true },
+  { key:'lamp2', name:'Lampe 2 (manuelle)',      icon:'fa-lightbulb', hasAuto:false },
+  { key:'siren', name:'Alarme',                  icon:'fa-bell', hasAuto:true }
+];
+
+// Build actuator UI
+function buildActuatorsUI(states, modesServer){
+  const container = document.getElementById('actuators');
+  container.innerHTML = '';
+  
+  ACTS.forEach(a=>{
+    const stateOn = !!states[a.key];
+    const serverMode = modesServer[a.key] || 'AUTO';
+    
+    const div = document.createElement('div');
+    div.className = 'actuator';
+    div.innerHTML = `
+      <div style="display:flex;gap:10px;align-items:center">
+        <i class="fa-solid ${a.icon}"></i>
+        <div>
+          <div style="font-weight:700">${a.name}</div>
+          <div class="small">Mode: <span id="mode-label-${a.key}">${serverMode}</span></div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="margin-bottom:8px">
+          <span class="badge ${stateOn ? 'on' : 'off'}" id="badge-${a.key}">
+            ${stateOn ? 'ON' : 'OFF'}
+          </span>
+        </div>
+        <div class="mode-buttons" id="modes-${a.key}">
+          <button class="mode-button ${serverMode==='ON'?'active':''}"  data-key="${a.key}" data-mode="ON">ON</button>
+          <button class="mode-button ${serverMode==='OFF'?'active':''}" data-key="${a.key}" data-mode="OFF">OFF</button>
+          ${a.hasAuto ? `<button class="mode-button ${serverMode==='AUTO'?'active':''}" data-key="${a.key}" data-mode="AUTO">AUTO</button>` : ''}
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+    
+    // Event listeners
+    div.querySelectorAll('.mode-button').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const k = btn.dataset.key, m = btn.dataset.mode;
+        
+        // UI feedback immédiat
+        Array.from(document.querySelectorAll(`#modes-${k} .mode-button`))
+          .forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
+        document.getElementById(`mode-label-${k}`).textContent = m;
+        
+        // Envoi au serveur
+        const payload = { [k]: m };
+        const ok = await postJson('/api/actuators', payload);
+        
+        if(ok){
+          showToast(`${a.name}: mode ${m} activé`);
+          setTimeout(fetchOnce, 300);  // Refresh rapide pour état confirmé
+        } else {
+          showToast('Erreur de communication', 'error');
+          fetchOnce();  // Resync
+        }
+      };
+    });
+  });
+}
+
+// API helpers
+async function postJson(url, payload){
+  try{
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    return res.ok;
+  }catch(e){
+    console.error('postJson', e);
+    return false;
+  }
+}
+
+async function fetchOnce(){
+  setStatus('Récupération...', 'loading');
+  try{
+    const res = await fetch('/data');
+    if(!res.ok) throw new Error('no data');
+    const j = await res.json();
+    lastData = j;
+
+    // Sensors
+    document.getElementById('tempVal').textContent = 
+      (typeof j.t==='number' ? j.t.toFixed(1) : '--') + ' °C';
+    document.getElementById('humVal').textContent = 
+      (typeof j.h==='number' ? j.h.toFixed(1) : '--') + ' %';
+    document.getElementById('motionState').textContent = 
+      'Mouvement: ' + (j.motion ? 'Oui' : 'Non');
+    document.getElementById('lightState').textContent = 
+      'Lumière: ' + (typeof j.light==='number' ? j.light + '%' : '--');
+
+    // Global system state
+    const g = document.getElementById('globalEnabled');
+    g.textContent = j.enabled ? 'Système ON' : 'Système OFF';
+    g.className = 'badge ' + (j.enabled ? 'on' : 'off');
+
+    // Alarm state
+    const ab = document.getElementById('alarmArmedBadge');
+    ab.textContent = j.alarmArmed ? 'Alarme armée' : 'Alarme désarmée';
+    ab.className = 'badge ' + (j.alarmArmed ? 'on' : 'off');
+
+    // Actuators
+    const states = { fan: j.fan, lamp1: j.lamp1, lamp2: j.lamp2, siren: j.siren };
+    const modesServer = {
+      fan: j.fanMode || 'AUTO',
+      lamp1: j.lamp1Mode || 'AUTO',
+      lamp2: j.lamp2Mode || 'AUTO',
+      siren: j.sirenMode || 'AUTO'
+    };
+    buildActuatorsUI(states, modesServer);
+
+    // Thresholds (init only)
+    if(!fetchOnce._init){
+      document.getElementById('thTempMax').value = j.thTempMax ?? '';
+      document.getElementById('thTempMin').value = j.thTempMin ?? '';
+      document.getElementById('thHumMax').value  = j.thHumMax ?? '';
+      document.getElementById('thHumMin').value  = j.thHumMin ?? '';
+      document.getElementById('thLightMin').value = j.thLightMin ?? '';
+      document.getElementById('thLightMax').value = j.thLightMax ?? '';
+      fetchOnce._init = true;
+    }
+
+    // Chart update
+    const ts = new Date().toLocaleTimeString();
+    mainChart.data.labels.push(ts);
+    mainChart.data.datasets[0].data.push(j.t || 0);
+    mainChart.data.datasets[1].data.push(j.h || 0);
+    if(mainChart.data.labels.length>30){
+      mainChart.data.labels.shift();
+      mainChart.data.datasets.forEach(ds=>ds.data.shift());
+    }
+    mainChart.update('none');  // 'none' pour performance
+
+    // Local history
+    const entry = { ts: Date.now(), t: j.t, h: j.h, light: j.light, motion: j.motion };
+    historyLocal.push(entry);
+    if(historyLocal.length>5000) historyLocal.shift();
+    localStorage.setItem('sensorHistory', JSON.stringify(historyLocal));
+    renderHistoryLocal();
+
+    setStatus('Connecté', 'ok');
+  }catch(err){
+    console.warn('fetchOnce error', err);
+    setStatus('Erreur connexion', 'err');
+  }
+}
+
+function renderHistoryLocal(){
+  const box = document.getElementById('history');
+  const lines = historyLocal
+    .slice(-100)
+    .map(r=>`${new Date(r.ts).toLocaleString()} | T:${(r.t!==null?r.t.toFixed(1):'--')}°C | H:${(r.h!==null?r.h.toFixed(1):'--')}% | L:${r.light??'--'}% | M:${r.motion?'Oui':'Non'}`);
+  box.textContent = lines.join('\n');
+  box.scrollTop = box.scrollHeight;
+}
+
+// Polling
+let pollInterval = setInterval(fetchOnce, DEFAULT_POLL_MS);
+fetchOnce();
+
+// Controls
+document.getElementById('refreshBtn').onclick = ()=> fetchOnce();
+
+document.getElementById('pulseBtn').onclick = async ()=>{
+  const btn = document.getElementById('pulseBtn');
+  btn.disabled = true;
+  await postJson('/api/actuators', { pulseMs: 2000 });
+  showToast('Pulse 2 secondes activé');
+  setTimeout(()=>{ btn.disabled = false; fetchOnce(); }, 500);
+};
+
+document.getElementById('toggleEnabled').onclick = async ()=>{
+  await postJson('/api/update', { enabled: 'toggle' });
+  showToast('Système basculé');
+  setTimeout(fetchOnce, 300);
+};
+
+document.getElementById('toggleAlarm').onclick = async ()=>{
+  const newState = !(lastData?.alarmArmed || false);
+  await postJson('/api/update', { alarmArmed: newState });
+  showToast(newState ? 'Alarme armée' : 'Alarme désarmée');
+  setTimeout(fetchOnce, 300);
+};
+
+document.getElementById('saveThresh').onclick = async ()=>{
+  const payload = { thresholds: {
+    thTempMax: parseFloat(document.getElementById('thTempMax').value || 0),
+    thTempMin: parseFloat(document.getElementById('thTempMin').value || 0),
+    thHumMax:  parseFloat(document.getElementById('thHumMax').value  || 0),
+    thHumMin:  parseFloat(document.getElementById('thHumMin').value  || 0),
+    thLightMin:parseFloat(document.getElementById('thLightMin').value || 0),
+    thLightMax:parseFloat(document.getElementById('thLightMax').value || 0)
+  }};
+  const ok = await postJson('/api/update', payload);
+  if(ok){
+    showToast('Seuils enregistrés');
+    setTimeout(fetchOnce, 300);
+  } else {
+    showToast('Erreur sauvegarde', 'error');
+  }
+};
+
+document.getElementById('loadCfg').onclick = ()=> fetchOnce();
+
+document.getElementById('clearHistory').onclick = ()=>{
+  historyLocal = [];
+  localStorage.removeItem('sensorHistory');
+  renderHistoryLocal();
+  showToast('Historique effacé');
+};
+
+// Export CSV
+document.getElementById('exportCsv').onclick = ()=>{
+  if(!historyLocal.length){ showToast('Aucun historique', 'error'); return; }
+  const headers = ['Horodatage','Temp (°C)','Hum (%)','Lumière (%)','Mouvement'];
+  let csv = headers.join(';') + '\n';
+  historyLocal.forEach(r=>{
+    csv += `"${new Date(r.ts).toLocaleString()}";${r.t!==null?r.t.toFixed(1):''};${r.h!==null?r.h.toFixed(1):''};${r.light??''};${r.motion?'Oui':'Non'}\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url;
+  a.download=`maison_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exporté');
+};
+
+// Export PDF
+document.getElementById('exportPdf').onclick = async ()=>{
+  if(!historyLocal.length){ showToast('Aucun historique', 'error'); return; }
+  
+  // Chargement dynamique des libs si nécessaire
+  if(typeof html2canvas === 'undefined'){
+    await new Promise((resolve)=>{
+      const s = document.createElement('script');
+      s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.onload=resolve;
+      document.head.appendChild(s);
+    });
+  }
+  if(typeof window.jspdf === 'undefined'){
+    await new Promise((resolve)=>{
+      const s = document.createElement('script');
+      s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      s.onload=resolve;
+      document.head.appendChild(s);
+    });
+  }
+  
+  const tmp = document.createElement('div');
+  tmp.style.cssText = 'padding:20px;background:#fff;color:#000;width:800px;font-family:Arial';
+  tmp.innerHTML = `
+    <h2 style="color:#EA580C">Historique Maison Connectée</h2>
+    <p>Export du ${new Date().toLocaleString()}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:10px">
+      <thead>
+        <tr style="background:#EA580C;color:white">
+          <th style="padding:8px;border:1px solid #ddd">Date/Heure</th>
+          <th style="padding:8px;border:1px solid #ddd">Température</th>
+          <th style="padding:8px;border:1px solid #ddd">Humidité</th>
+          <th style="padding:8px;border:1px solid #ddd">Lumière</th>
+          <th style="padding:8px;border:1px solid #ddd">Mouvement</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${historyLocal.map(r=>`
+          <tr>
+            <td style="padding:6px;border:1px solid #ddd">${new Date(r.ts).toLocaleString()}</td>
+            <td style="padding:6px;border:1px solid #ddd;text-align:center">${r.t!==null?r.t.toFixed(1)+'°C':''}</td>
+            <td style="padding:6px;border:1px solid #ddd;text-align:center">${r.h!==null?r.h.toFixed(1)+'%':''}</td>
+            <td style="padding:6px;border:1px solid #ddd;text-align:center">${r.light??''}%</td>
+            <td style="padding:6px;border:1px solid #ddd;text-align:center">${r.motion?'Oui':'Non'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+  document.body.appendChild(tmp);
+  
+  const canvas = await html2canvas(tmp, { scale:2, useCORS:true });
+  const img = canvas.toDataURL('image/png');
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('p','mm','a4');
+  const pageW = pdf.internal.pageSize.getWidth();
+  const imgProps = pdf.getImageProperties(img);
+  const imgW = pageW - 20;
+  const imgH = (imgProps.height * imgW) / imgProps.width;
+  pdf.addImage(img, 'PNG', 10, 10, imgW, imgH);
+  pdf.save(`maison_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.pdf`);
+  tmp.remove();
+  showToast('PDF exporté');
+};
+
+// Theme management
+const themeToggle = document.getElementById('themeToggle');
+const themeIcon = document.getElementById('themeIcon');
+function applyTheme(t){
+  document.body.setAttribute('data-theme', t);
+  localStorage.setItem('theme', t);
+  themeIcon.className = t==='light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+  
+  // Update chart colors
+  const txtColor = getComputedStyle(document.body).getPropertyValue('--txt-dark');
+  const mutedColor = getComputedStyle(document.body).getPropertyValue('--muted');
+  mainChart.options.plugins.legend.labels.color = txtColor;
+  mainChart.options.scales.x.ticks.color = mutedColor;
+  mainChart.options.scales.y.ticks.color = mutedColor;
+  mainChart.update();
+}
+applyTheme(localStorage.getItem('theme')||'dark');
+themeToggle.onclick = ()=>{
+  const t = document.body.getAttribute('data-theme')==='light' ? 'dark' : 'light';
+  applyTheme(t);
+};
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='r' && e.ctrlKey){ e.preventDefault(); fetchOnce(); }
+  if(e.key==='t' && e.ctrlKey){ e.preventDefault(); themeToggle.click(); }
+});
+</script>
+</body>
+</html>
